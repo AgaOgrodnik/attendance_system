@@ -4,112 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AI Attendance System - Dashboard</title>
-    <!-- Chart.js - used to draw the bar and line charts -->
+    <!-- Chart.js library loaded from CDN - used to draw bar and line charts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        /* General page styling */
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: Arial, sans-serif; background: #f4f6f9; color: #333; }
-
-        /* Top navigation bar */
-        .navbar {
-            background: #2c3e50;
-            color: white;
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .navbar h1 { font-size: 20px; }
-        .navbar span { font-size: 13px; opacity: 0.8; }
-
-        /* Module navigation tabs below the navbar */
-        .module-nav {
-            background: #34495e;
-            padding: 0 30px;
-            display: flex;
-            gap: 5px;
-        }
-        .module-nav a {
-            color: white;
-            text-decoration: none;
-            padding: 10px 15px;
-            font-size: 13px;
-            opacity: 0.7;
-            border-bottom: 3px solid transparent;
-        }
-        /* Highlight the currently selected module tab */
-        .module-nav a.active, .module-nav a:hover {
-            opacity: 1;
-            border-bottom: 3px solid #3498db;
-        }
-
-        /* Main content area */
-        .container { padding: 25px 30px; }
-
-        /* Summary cards at the top of the dashboard */
-        .cards {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 25px;
-        }
-        .card {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-        }
-        .card h3 { font-size: 28px; margin-bottom: 5px; }
-        .card p { font-size: 13px; color: #888; }
-        /* Colour the at-risk card red */
-        .card.danger h3 { color: #e74c3c; }
-
-        /* Charts section - two charts side by side */
-        .charts {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 20px;
-            margin-bottom: 25px;
-        }
-        .chart-box {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-        }
-        .chart-box h2 { font-size: 15px; margin-bottom: 15px; color: #555; }
-
-        /* Student attendance table */
-        .table-box {
-            background: white;
-            border-radius: 8px;
-            padding: 20px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-        }
-        .table-box h2 { font-size: 15px; margin-bottom: 15px; color: #555; }
-        table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        th {
-            background: #2c3e50;
-            color: white;
-            padding: 10px 15px;
-            text-align: left;
-        }
-        td { padding: 10px 15px; border-bottom: 1px solid #eee; }
-        /* Highlight every other row for readability */
-        tr:nth-child(even) { background: #f9f9f9; }
-
-        /* Status badges - coloured labels in the Status column */
-        .badge {
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 12px;
-            font-weight: bold;
-        }
-        .badge.ok { background: #d4edda; color: #155724; }
-        .badge.risk { background: #f8d7da; color: #721c24; }
-    </style>
+    <!-- Our own stylesheet loaded from the static/css folder -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
 
@@ -206,67 +104,27 @@
 
 </div>
 
-<!-- JavaScript for the charts -->
-<script>
-    // Data passed from Flask into JavaScript
-    // The | tojson filter converts Python lists to JavaScript arrays
-    const studentNames = {{ students | map(attribute='name') | list | tojson }};
-    const studentPcts = {{ students | map(attribute='percentage') | list | tojson }};
-    const trendLabels = {{ trend_labels | tojson }};
-    const trendValues = {{ trend_values | tojson }};
-    const threshold = {{ threshold }};
-
-    // --- BAR CHART ---
-    // Shows attendance percentage for each student
-    new Chart(document.getElementById('barChart'), {
-        type: 'bar',
-        data: {
-            labels: studentNames,
-            datasets: [{
-                label: 'Attendance %',
-                // Colour bars red if below threshold, green if above
-                data: studentPcts,
-                backgroundColor: studentPcts.map(p => p < threshold ? '#e74c3c' : '#2ecc71'),
-                borderRadius: 4
-            }]
-        },
-        options: {
-            responsive: true,
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    max: 100,
-                    // Draw a red threshold line at 75%
-                    grid: { color: '#eee' }
-                }
-            },
-            plugins: { legend: { display: false } }
-        }
-    });
-
-    // --- LINE CHART ---
-    // Shows how many students attended each session over time
-    new Chart(document.getElementById('lineChart'), {
-        type: 'line',
-        data: {
-            labels: trendLabels,
-            datasets: [{
-                label: 'Students Attended',
-                data: trendValues,
-                borderColor: '#3498db',
-                backgroundColor: 'rgba(52, 152, 219, 0.1)',
-                tension: 0.3,  // Makes the line slightly curved
-                fill: true
-            }]
-        },
-        options: {
-            responsive: true,
-            scales: {
-                y: { beginAtZero: true }
-            }
-        }
-    });
+<!-- Hidden elements that pass Flask data to JavaScript -->
+<!-- These are invisible on the page but charts.js reads them -->
+<script type="application/json" id="student-names">
+    {{ students | map(attribute='name') | list | tojson }}
 </script>
+<script type="application/json" id="student-pcts">
+    {{ students | map(attribute='percentage') | list | tojson }}
+</script>
+<script type="application/json" id="trend-labels">
+    {{ trend_labels | tojson }}
+</script>
+<script type="application/json" id="trend-values">
+    {{ trend_values | tojson }}
+</script>
+<script type="application/json" id="threshold">
+    {{ threshold }}
+</script>
+
+<!-- Our own JavaScript file loaded from the static/js folder -->
+<!-- Loaded at the bottom so the page elements exist before the script runs -->
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 
 </body>
 </html>
