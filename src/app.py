@@ -190,6 +190,7 @@ def student_profile(subject_number):
     ''', (student['id'],)).fetchall()
     
     conn.close()
+    modules = get_modules()
     
     # Calculate overall attendance percentage
     total_attended = len(attendance_records)
@@ -205,7 +206,8 @@ def student_profile(subject_number):
         status=status,
         subject_number=subject_number,
         sessions_so_far=SESSIONS_SO_FAR,
-        threshold=THRESHOLD
+        threshold=THRESHOLD,
+        modules=modules
     )
 
 if __name__ == '__main__':

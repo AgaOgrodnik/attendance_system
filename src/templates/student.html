@@ -1,3 +1,4 @@
+<!-- prettier-ignore -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -75,9 +76,11 @@
 <!-- Module navigation tabs -->
 <div class="module-nav">
     <a href="/">Overall</a>
-    {% for module in range(1, 5) %}
-    <a href="/module/{{ module }}">Module {{ module }}</a>
-    {% endfor %}
+    {% for module in modules %}
+<a href="/module/{{ module['id'] }}" >
+    {{ module['module_code'] }}
+</a>
+{% endfor %}
 </div>
 
 <div class="container">
