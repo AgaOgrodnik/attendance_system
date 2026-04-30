@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Profile - {{ student['name'] }}</title>
+    <!-- Chart.js for the attendance trend chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Our own stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Profile page specific styles */
+        .profile-header {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            margin-bottom: 25px;
+        }
+        .profile-photo {
+            width: 150px;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 3px solid #2c3e50;
+        }
+        .profile-info h2 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        .profile-info p {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #4a90d9;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        .module-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+        }
+        .module-card h4 { font-size: 12px; color: #888; margin-bottom: 8px; }
+        .module-card h3 { font-size: 22px; color: #2c3e50; margin-bottom: 5px; }
+        .module-card p { font-size: 11px; color: #aaa; }
+        .module-card.danger h3 { color: #e74c3c; }
+    </style>
+</head>
+<body>
+
+<!-- Top navbar -->
+<div class="navbar">
+    <h1>AI-Powered Attendance System</h1>
+    <span>BSc Computer Science Final Year Project</span>
+</div>
+
+<!-- Module navigation tabs -->
+<div class="module-nav">
+    <a href="/">Overall</a>
+    {% for module in range(1, 5) %}
+    <a href="/module/{{ module }}">Module {{ module }}</a>
+    {% endfor %}
+</div>
+
+<div class="container">
+
+    <!-- Back link -->
+    <a href="/" class="back-link">← Back to Dashboard</a>
+
+    <!-- Profile header with photo and basic info -->
+    <div class="profile-header">
+        <!-- Student photo from AT&T dataset -->
+        <img src="{{ url_for('static', filename='photos/s' + subject_number|string + '.jpg') }}" 
+             alt="Student {{ subject_number }}"
+             class="profile-photo"
+             onerror="this.src='{{ url_for('static', filename='photos/placeholder.png') }}'">
+        
+        <div class="profile-info">
+            <h2>{{ student['name'] }}</h2>
+            <p>Student ID: {{ student['subject_number'] }}</p>
+            <p>Overall Attendance: <strong>{{ overall_pct }}%</strong></p>
+            <p>Status: 
+                {% if status == 'AT RISK' %}
+                <span class="badge risk">AT RISK</span>
+                {% else %}
+                <span class="badge ok">OK</span>
+                {% endif %}
+            </p>
+            <p>Sessions attended: <strong>{{ attendance_records|length }}</strong> of {{ sessions_so_far * 4 }}</p>
+        </div>
+    </div>
+
+    <!-- Attendance per module cards -->
+    <div class="module-grid">
+        {% for m in module_stats %}
+        {% set pct = (m['attended'] / sessions_so_far * 100) if sessions_so_far > 0 else 0 %}
+        <div class="module-card {{ 'danger' if pct < threshold else '' }}">
+            <h4>{{ m['module_code'] }}</h4>
+            <h3>{{ '%.1f'|format(pct) }}%</h3>
+            <p>{{ m['attended'] }} / {{ sessions_so_far }} sessions</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Charts and table side by side -->
+    <div class="charts">
+        <!-- Attendance trend chart -->
+        <div class="chart-box">
+            <h2>Attendance by Module</h2>
+            <canvas id="moduleChart"></canvas>
+        </div>
+
+        <!-- Attendance records table -->
+        <div class="chart-box">
+            <h2>Attendance History</h2>
+            <div style="max-height: 300px; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Module</th>
+                            <th>Session</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in attendance_records %}
+                        <tr>
+                            <td>{{ record['module_code'] }}</td>
+                            <td>{{ record['session_name'] }}</td>
+                            <td>{{ record['date'] }}</td>
+                            <td>{{ record['time'] }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Data for charts passed from Flask -->
+<script type="application/json" id="module-labels">
+    {{ module_stats | map(attribute='module_code') | list | tojson }}
+</script>
+<script type="application/json" id="module-values">
+    {{ module_stats | map(attribute='attended') | list | tojson }}
+</script>
+<script type="application/json" id="threshold-val">
+    {{ threshold }}
+</script>
+
+<script>
+    // Read data from hidden JSON elements
+    const moduleLabels = JSON.parse(document.getElementById('module-labels').textContent);
+    const moduleValues = JSON.parse(document.getElementById('module-values').textContent);
+    const threshold = parseFloat(document.getElementById('threshold-val').textContent);
+    const sessionsPerModule = {{ sessions_so_far }};
+
+    // Convert attendance counts to percentages
+    const modulePcts = moduleValues.map(v => Math.round((v / sessionsPerModule) * 100 * 10) / 10);
+
+    // Bar chart showing attendance percentage per module
+    new Chart(document.getElementById('moduleChart'), {
+        type: 'bar',
+        data: {
+            labels: moduleLabels,
+            datasets: [{
+                label: 'Attendance %',
+                data: modulePcts,
+                // Red if below threshold, green if above
+                backgroundColor: modulePcts.map(p => p < threshold ? '#e74c3c' : '#2ecc71'),
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+
+</body>
+</html>

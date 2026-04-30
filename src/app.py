@@ -158,6 +158,55 @@ def module_view(module_id):
         threshold=THRESHOLD,
         current_module=current_module  # Passed so the header shows the module name
     )
+@app.route('/student/<int:subject_number>')  # Runs when someone visits /student/1, /student/2 etc.
+def student_profile(subject_number):
+    conn = get_db_connection()
+    
+    # Get student details from database
+    student = conn.execute(
+        'SELECT * FROM students WHERE subject_number = ?', 
+        (subject_number,)
+    ).fetchone()
+    
+    if not student:
+        return "Student not found", 404  # Return error if student does not exist
+    
+    # Get all attendance records for this student including module details
+    attendance_records = conn.execute('''
+        SELECT a.session_name, a.date, a.time, m.module_name, m.module_code
+        FROM attendance a
+        JOIN modules m ON a.module_id = m.id
+        WHERE a.student_id = ?
+        ORDER BY a.date, a.time
+    ''', (student['id'],)).fetchall()
+    
+    # Get attendance stats broken down by module
+    module_stats = conn.execute('''
+        SELECT m.module_name, m.module_code, m.total_sessions,
+               COUNT(a.id) as attended
+        FROM modules m
+        LEFT JOIN attendance a ON m.id = a.module_id AND a.student_id = ?
+        GROUP BY m.id
+    ''', (student['id'],)).fetchall()
+    
+    conn.close()
+    
+    # Calculate overall attendance percentage
+    total_attended = len(attendance_records)
+    total_possible = SESSIONS_SO_FAR * 4  # 4 modules
+    overall_pct = round((total_attended / total_possible * 100), 1) if total_possible > 0 else 0
+    status = 'AT RISK' if overall_pct < THRESHOLD else 'OK'
+    
+    return render_template('student.html',
+        student=student,
+        attendance_records=attendance_records,
+        module_stats=module_stats,
+        overall_pct=overall_pct,
+        status=status,
+        subject_number=subject_number,
+        sessions_so_far=SESSIONS_SO_FAR,
+        threshold=THRESHOLD
+    )
 
 if __name__ == '__main__':
     app.run(debug=True)  # debug=True means the server restarts automatically when you save changes

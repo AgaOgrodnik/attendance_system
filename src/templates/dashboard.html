@@ -84,7 +84,7 @@
                 <!-- Loop through every student and create a table row -->
                 {% for student in students %}
                 <tr>
-                    <td>{{ student.id }}</td>
+                    <td><a href="/student/{{ student.id }}" style="color:#4a90d9;">{{ student.id }}</a></td>
                     <td>{{ student.name }}</td>
                     <td>{{ student.attended }}</td>
                     <td>{{ student.percentage }}%</td>
