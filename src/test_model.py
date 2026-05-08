@@ -30,6 +30,9 @@ for subject_folder in os.listdir(dataset_path):
 
     # Only test on images 9 and 10
     for image_file in os.listdir(subject_path):
+        if not image_file.endswith(".pgm"):
+            continue
+
         image_number = int(os.path.splitext(image_file)[0])
 
         if image_number not in [9, 10]:
