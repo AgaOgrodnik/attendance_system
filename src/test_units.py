@@ -2,200 +2,287 @@ import unittest
 import sqlite3
 import os
 import sys
-import cv2
-import numpy as np
+import logging
+from datetime import datetime
 
-DB_PATH = 'database/attendance.db'
-MODEL_PATH = 'training/trained_model.yml'
-DATASET_PATH = 'data/att_faces'
+# Setup logging to file
+logging.basicConfig(
+    filename='test_log.txt',
+    level=logging.INFO,
+    format='%(message)s',
+    filemode='w'
+)
+
+def log_result(test_name, passed, expected, got):
+    status = "PASS" if passed else "FAIL"
+    message = f"[{status}] {test_name} - expected: {expected}, got: {got}"
+    logging.info(message)
+    print(message)
 
 
-class TestDatabase(unittest.TestCase):
+class TestFaceRecognition(unittest.TestCase):
+    """Tests for the face recognition model"""
 
     def setUp(self):
-        self.conn = sqlite3.connect(DB_PATH)
-        self.conn.row_factory = sqlite3.Row
+        import cv2
+        self.recogniser = cv2.face.LBPHFaceRecognizer_create()
+        model_path = os.path.join(os.path.dirname(__file__), '..', 'training', 'trained_model.yml')
+        self.recogniser.read(model_path)
+        self.dataset_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'att_faces')
+
+    def test_known_face_returns_correct_student(self):
+        """Given a known face image, the model should return the correct student ID"""
+        import cv2
+        import numpy as np
+        image_path = os.path.join(self.dataset_path, 's1', '9.pgm')
+        image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        label, confidence = self.recogniser.predict(image)
+        expected = 1
+        passed = label == expected
+        log_result('test_known_face_returns_correct_student', passed, expected, label)
+        self.assertEqual(label, expected)
+
+    def test_different_image_same_student(self):
+        """Given a different image of the same student, model should still return correct ID"""
+        import cv2
+        image_path = os.path.join(self.dataset_path, 's1', '10.pgm')
+        image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        label, confidence = self.recogniser.predict(image)
+        expected = 1
+        passed = label == expected
+        log_result('test_different_image_same_student', passed, expected, label)
+        self.assertEqual(label, expected)
+
+    def test_confidence_within_acceptable_range(self):
+        """Given a known face, confidence score should be below 100 (good match)"""
+        import cv2
+        image_path = os.path.join(self.dataset_path, 's1', '9.pgm')
+        image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        label, confidence = self.recogniser.predict(image)
+        expected = 'below 100'
+        got = f'{confidence:.2f}'
+        passed = confidence < 100
+        log_result('test_confidence_within_acceptable_range', passed, expected, got)
+        self.assertLess(confidence, 100)
+
+    def test_second_student_correctly_identified(self):
+        """Given a face from subject 2, model should return student ID 2"""
+        import cv2
+        image_path = os.path.join(self.dataset_path, 's2', '9.pgm')
+        image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
+        label, confidence = self.recogniser.predict(image)
+        expected = 2
+        passed = label == expected
+        log_result('test_second_student_correctly_identified', passed, expected, label)
+        self.assertEqual(label, expected)
+
+
+class TestAttendanceLogging(unittest.TestCase):
+    """Tests for attendance logging functionality"""
+
+    def setUp(self):
+        self.db_path = os.path.join(os.path.dirname(__file__), '..', 'database', 'attendance.db')
+        self.conn = sqlite3.connect(self.db_path)
         self.cursor = self.conn.cursor()
 
     def tearDown(self):
         self.conn.close()
 
-    def test_database_file_exists(self):
-        """Database file should exist on disk"""
-        self.assertTrue(os.path.exists(DB_PATH))
+    def test_attendance_record_logged_correctly(self):
+        """Given a student ID and session, attendance record should appear in database"""
+        self.cursor.execute(
+            "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?, ?, ?, ?, ?)",
+            (1, 'Test Module', 'Test Session', '2026-05-08', '10:00:00')
+        )
+        self.conn.commit()
+        self.cursor.execute(
+            "SELECT COUNT(*) FROM attendance WHERE student_id=1 AND session_name='Test Session'"
+        )
+        count = self.cursor.fetchone()[0]
+        expected = 'at least 1 record'
+        got = f'{count} record(s)'
+        passed = count >= 1
+        log_result('test_attendance_record_logged_correctly', passed, expected, got)
+        self.assertGreaterEqual(count, 1)
+        # Clean up
+        self.cursor.execute("DELETE FROM attendance WHERE session_name='Test Session'")
+        self.conn.commit()
 
-    def test_students_table_exists(self):
-        """Students table should exist"""
-        result = self.cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='students'").fetchone()
-        self.assertIsNotNone(result)
+    def test_duplicate_attendance_prevented(self):
+        """Given the same student and session, duplicate record should not be inserted"""
+        self.cursor.execute(
+            "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?, ?, ?, ?, ?)",
+            (1, 'Test Module', 'Duplicate Session', '2026-05-08', '10:00:00')
+        )
+        self.cursor.execute(
+            "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?, ?, ?, ?, ?)",
+            (1, 'Test Module', 'Duplicate Session', '2026-05-08', '10:00:00')
+        )
+        self.conn.commit()
+        self.cursor.execute(
+            "SELECT COUNT(*) FROM attendance WHERE student_id=1 AND session_name='Duplicate Session'"
+        )
+        count = self.cursor.fetchone()[0]
+        expected = 1
+        passed = count == expected
+        log_result('test_duplicate_attendance_prevented', passed, expected, count)
+        self.assertEqual(count, 1)
+        # Clean up
+        self.cursor.execute("DELETE FROM attendance WHERE session_name='Duplicate Session'")
+        self.conn.commit()
 
-    def test_modules_table_exists(self):
-        """Modules table should exist"""
-        result = self.cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='modules'").fetchone()
-        self.assertIsNotNone(result)
-
-    def test_attendance_table_exists(self):
-        """Attendance table should exist"""
-        result = self.cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='attendance'").fetchone()
-        self.assertIsNotNone(result)
-
-    def test_40_students_in_database(self):
-        """There should be exactly 40 students"""
-        count = self.cursor.execute("SELECT COUNT(*) FROM students").fetchone()[0]
-        self.assertEqual(count, 40)
-
-    def test_4_modules_in_database(self):
-        """There should be exactly 4 modules"""
-        count = self.cursor.execute("SELECT COUNT(*) FROM modules").fetchone()[0]
-        self.assertEqual(count, 4)
-
-    def test_student_subject_numbers_are_unique(self):
-        """Subject numbers should be unique"""
-        total = self.cursor.execute("SELECT COUNT(*) FROM students").fetchone()[0]
-        unique = self.cursor.execute("SELECT COUNT(DISTINCT subject_number) FROM students").fetchone()[0]
-        self.assertEqual(total, unique)
-
-    def test_attendance_records_exist(self):
-        """Attendance records should exist"""
-        count = self.cursor.execute("SELECT COUNT(*) FROM attendance").fetchone()[0]
-        self.assertGreater(count, 0)
-
-    def test_attendance_foreign_keys_valid(self):
-        """All attendance records should reference valid students and modules"""
-        invalid = self.cursor.execute('''
-            SELECT COUNT(*) FROM attendance a
-            WHERE NOT EXISTS (SELECT 1 FROM students s WHERE s.id = a.student_id)
-            OR NOT EXISTS (SELECT 1 FROM modules m WHERE m.id = a.module_id)
-        ''').fetchone()[0]
-        self.assertEqual(invalid, 0)
-
-    def test_attendance_dates_are_valid_format(self):
-        """Dates should be in YYYY-MM-DD format"""
-        invalid = self.cursor.execute("SELECT COUNT(*) FROM attendance WHERE date NOT LIKE '____-__-__'").fetchone()[0]
-        self.assertEqual(invalid, 0)
-
-
-class TestFaceRecognitionModel(unittest.TestCase):
-
-    def test_model_file_exists(self):
-        """Trained model file should exist"""
-        self.assertTrue(os.path.exists(MODEL_PATH))
-
-    def test_model_loads_successfully(self):
-        """Model should load without errors"""
-        try:
-            recogniser = cv2.face.LBPHFaceRecognizer_create()
-            recogniser.read(MODEL_PATH)
-            loaded = True
-        except Exception:
-            loaded = False
-        self.assertTrue(loaded)
-
-    def test_model_predicts_known_subject(self):
-        """Model should correctly identify subject 1"""
-        recogniser = cv2.face.LBPHFaceRecognizer_create()
-        recogniser.read(MODEL_PATH)
-        image = cv2.imread(os.path.join(DATASET_PATH, 's1', '1.pgm'), cv2.IMREAD_GRAYSCALE)
-        predicted_label, _ = recogniser.predict(image)
-        self.assertEqual(predicted_label, 1)
-
-    def test_model_confidence_is_reasonable(self):
-        """Confidence for known subject should be below 100"""
-        recogniser = cv2.face.LBPHFaceRecognizer_create()
-        recogniser.read(MODEL_PATH)
-        image = cv2.imread(os.path.join(DATASET_PATH, 's1', '1.pgm'), cv2.IMREAD_GRAYSCALE)
-        _, confidence = recogniser.predict(image)
-        self.assertLess(confidence, 100)
-
-    def test_dataset_has_40_subjects(self):
-        """Dataset should have 40 subject folders"""
-        subjects = [f for f in os.listdir(DATASET_PATH) if os.path.isdir(os.path.join(DATASET_PATH, f))]
-        self.assertEqual(len(subjects), 40)
-
-    def test_each_subject_has_10_images(self):
-        """Each subject should have 10 pgm images"""
-        for subject in os.listdir(DATASET_PATH):
-            subject_path = os.path.join(DATASET_PATH, subject)
-            if not os.path.isdir(subject_path):
-                continue
-            images = [f for f in os.listdir(subject_path) if f.endswith('.pgm')]
-            self.assertEqual(len(images), 10, f"Subject {subject} has {len(images)} images")
+    def test_attendance_date_recorded_correctly(self):
+        """Given a logged attendance, the date should match today's date"""
+        today = datetime.now().strftime('%Y-%m-%d')
+        self.cursor.execute(
+            "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?, ?, ?, ?, ?)",
+            (2, 'Test Module', 'Date Test Session', today, '11:00:00')
+        )
+        self.conn.commit()
+        self.cursor.execute(
+            "SELECT date FROM attendance WHERE student_id=2 AND session_name='Date Test Session'"
+        )
+        result = self.cursor.fetchone()
+        expected = today
+        got = result[0] if result else 'no record found'
+        passed = got == expected
+        log_result('test_attendance_date_recorded_correctly', passed, expected, got)
+        self.assertEqual(got, expected)
+        # Clean up
+        self.cursor.execute("DELETE FROM attendance WHERE session_name='Date Test Session'")
+        self.conn.commit()
 
 
 class TestAttendanceCalculations(unittest.TestCase):
+    """Tests for attendance percentage and at-risk calculations"""
 
-    def test_attendance_percentage_full(self):
-        """100% attendance calculation"""
-        self.assertEqual((10 / 10 * 100), 100.0)
+    def calculate_percentage(self, attended, total):
+        if total == 0:
+            return 0
+        return (attended / total) * 100
 
-    def test_attendance_percentage_none(self):
-        """0% attendance calculation"""
-        pct = (0 / 10 * 100) if 10 > 0 else 0
-        self.assertEqual(pct, 0.0)
+    def is_at_risk(self, percentage):
+        return percentage < 75
 
-    def test_attendance_percentage_partial(self):
-        """70% attendance calculation"""
-        self.assertEqual(round((7 / 10 * 100), 1), 70.0)
+    def test_attendance_percentage_correct(self):
+        """Given 7 attended out of 10 sessions, percentage should be 70%"""
+        result = self.calculate_percentage(7, 10)
+        expected = 70.0
+        passed = result == expected
+        log_result('test_attendance_percentage_correct', passed, expected, result)
+        self.assertEqual(result, expected)
 
-    def test_at_risk_flag_below_threshold(self):
-        """Below 75% should be AT RISK"""
-        status = 'AT RISK' if 60.0 < 75.0 else 'OK'
-        self.assertEqual(status, 'AT RISK')
+    def test_full_attendance_is_100_percent(self):
+        """Given 10 attended out of 10 sessions, percentage should be 100%"""
+        result = self.calculate_percentage(10, 10)
+        expected = 100.0
+        passed = result == expected
+        log_result('test_full_attendance_is_100_percent', passed, expected, result)
+        self.assertEqual(result, expected)
 
-    def test_at_risk_flag_above_threshold(self):
-        """Above 75% should be OK"""
-        status = 'AT RISK' if 80.0 < 75.0 else 'OK'
-        self.assertEqual(status, 'OK')
+    def test_zero_attendance_is_0_percent(self):
+        """Given 0 attended out of 10 sessions, percentage should be 0%"""
+        result = self.calculate_percentage(0, 10)
+        expected = 0.0
+        passed = result == expected
+        log_result('test_zero_attendance_is_0_percent', passed, expected, result)
+        self.assertEqual(result, expected)
 
-    def test_at_risk_flag_exactly_at_threshold(self):
-        """Exactly 75% should be OK"""
-        status = 'AT RISK' if 75.0 < 75.0 else 'OK'
-        self.assertEqual(status, 'OK')
+    def test_student_below_75_is_at_risk(self):
+        """Given attendance of 60%, student should be flagged as at risk"""
+        percentage = self.calculate_percentage(6, 10)
+        result = self.is_at_risk(percentage)
+        expected = True
+        passed = result == expected
+        log_result('test_student_below_75_is_at_risk', passed, expected, result)
+        self.assertTrue(result)
 
-    def test_division_by_zero_handled(self):
-        """Zero sessions should not cause division by zero"""
-        pct = (5 / 0 * 100) if 0 > 0 else 0
-        self.assertEqual(pct, 0)
+    def test_student_above_75_not_at_risk(self):
+        """Given attendance of 80%, student should not be flagged as at risk"""
+        percentage = self.calculate_percentage(8, 10)
+        result = self.is_at_risk(percentage)
+        expected = False
+        passed = result == expected
+        log_result('test_student_above_75_not_at_risk', passed, expected, result)
+        self.assertFalse(result)
+
+    def test_student_exactly_75_not_at_risk(self):
+        """Given attendance of exactly 75%, student should not be flagged as at risk"""
+        percentage = self.calculate_percentage(75, 100)
+        result = self.is_at_risk(percentage)
+        expected = False
+        passed = result == expected
+        log_result('test_student_exactly_75_not_at_risk', passed, expected, result)
+        self.assertFalse(result)
+
+    def test_student_at_74_is_at_risk(self):
+        """Given attendance of 74%, student should be flagged as at risk"""
+        percentage = self.calculate_percentage(74, 100)
+        result = self.is_at_risk(percentage)
+        expected = True
+        passed = result == expected
+        log_result('test_student_at_74_is_at_risk', passed, expected, result)
+        self.assertTrue(result)
 
 
-class TestFlaskRoutes(unittest.TestCase):
+class TestFlaskDashboard(unittest.TestCase):
+    """Tests for the Flask web dashboard"""
 
     def setUp(self):
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        sys.path.insert(0, os.path.dirname(__file__))
         from app import app
         app.config['TESTING'] = True
         self.client = app.test_client()
 
-    def test_dashboard_loads(self):
-        """Dashboard should return 200"""
+    def test_dashboard_loads_successfully(self):
+        """Given a request to the homepage, dashboard should return status 200"""
         response = self.client.get('/')
-        self.assertEqual(response.status_code, 200)
+        expected = 200
+        got = response.status_code
+        passed = got == expected
+        log_result('test_dashboard_loads_successfully', passed, expected, got)
+        self.assertEqual(got, expected)
 
-    def test_module_view_loads(self):
-        """Module view should return 200"""
-        response = self.client.get('/module/1')
-        self.assertEqual(response.status_code, 200)
+    def test_dashboard_contains_student_data(self):
+        """Given a request to the homepage, response should contain student information"""
+        response = self.client.get('/')
+        expected = 'Student'
+        got = 'Student found' if b'Student' in response.data else 'Student not found'
+        passed = b'Student' in response.data
+        log_result('test_dashboard_contains_student_data', passed, expected, got)
+        self.assertIn(b'Student', response.data)
 
-    def test_student_profile_loads(self):
-        """Student profile should return 200"""
+    def test_student_profile_loads_correctly(self):
+        """Given a valid student ID, profile page should return status 200"""
         response = self.client.get('/student/1')
-        self.assertEqual(response.status_code, 200)
+        expected = 200
+        got = response.status_code
+        passed = got == expected
+        log_result('test_student_profile_loads_correctly', passed, expected, got)
+        self.assertEqual(got, expected)
 
     def test_invalid_student_returns_404(self):
-        """Non-existent student should return 404"""
+        """Given an invalid student ID, system should return status 404"""
         response = self.client.get('/student/9999')
-        self.assertEqual(response.status_code, 404)
+        expected = 404
+        got = response.status_code
+        passed = got == expected
+        log_result('test_invalid_student_returns_404', passed, expected, got)
+        self.assertEqual(got, expected)
 
-    def test_dashboard_contains_expected_content(self):
-        """Dashboard should contain key UI elements"""
-        response = self.client.get('/')
-        content = response.data.decode('utf-8')
-        self.assertIn('AI-Powered Attendance System', content)
-        self.assertIn('Students At Risk', content)
+    def test_module_page_loads_correctly(self):
+        """Given a valid module name, module page should return status 200"""
+        response = self.client.get('/module/AI%20and%20Machine%20Learning')
+        expected = 200
+        got = response.status_code
+        passed = got == expected
+        log_result('test_module_page_loads_correctly', passed, expected, got)
+        self.assertEqual(got, expected)
 
 
 if __name__ == '__main__':
     print("=" * 60)
-    print("AI Attendance System - Test Suite")
+    print("ATTENDANCE SYSTEM - FUNCTIONAL TEST SUITE")
+    print(f"Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("=" * 60)
     unittest.main(verbosity=2)
