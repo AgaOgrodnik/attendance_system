@@ -36,7 +36,6 @@ for module_id, module_name, total_sessions in modules:
     for session_number in range(1, sessions_so_far + 1):
         session_name = f"{module_name} - Session {session_number}"
 
-        from datetime import datetime, timedelta
         start_date = datetime.now() - timedelta(weeks=9)
         session_date = start_date + timedelta(weeks=session_number - 1)
         date = session_date.strftime('%Y-%m-%d')
