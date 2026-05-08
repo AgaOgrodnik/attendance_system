@@ -438,9 +438,10 @@ class TestDuplicatePrevention(unittest.TestCase):
         Expected result: 1 record in the database
         """
         # Insert one attendance record for student 1 in TEST_SESSION
+        # module_id=1 refers to the first module in the modules table
         self.cursor.execute(
-            "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?,?,?,?,?)",
-            (1, 'Test Module', 'TEST_SESSION', '2026-05-08', '10:00:00')
+            "INSERT OR IGNORE INTO attendance (student_id, module_id, session_name, date, time) VALUES (?,?,?,?,?)",
+            (1, 1, 'TEST_SESSION', '2026-05-08', '10:00:00')
         )
         self.conn.commit()  # Save the insert
 
@@ -463,8 +464,8 @@ class TestDuplicatePrevention(unittest.TestCase):
         # Try to insert the same record twice
         for _ in range(2):
             self.cursor.execute(
-                "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?,?,?,?,?)",
-                (1, 'Test Module', 'TEST_SESSION', '2026-05-08', '10:00:00')
+                "INSERT OR IGNORE INTO attendance (student_id, module_id, session_name, date, time) VALUES (?,?,?,?,?)",
+                (1, 1, 'TEST_SESSION', '2026-05-08', '10:00:00')
             )
         self.conn.commit()
 
@@ -487,8 +488,8 @@ class TestDuplicatePrevention(unittest.TestCase):
         # Insert records for student 1 and student 2 in the same session
         for student_id in [1, 2]:
             self.cursor.execute(
-                "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?,?,?,?,?)",
-                (student_id, 'Test Module', 'TEST_SESSION', '2026-05-08', '10:00:00')
+                "INSERT OR IGNORE INTO attendance (student_id, module_id, session_name, date, time) VALUES (?,?,?,?,?)",
+                (student_id, 1, 'TEST_SESSION', '2026-05-08', '10:00:00')
             )
         self.conn.commit()
 
@@ -511,8 +512,8 @@ class TestDuplicatePrevention(unittest.TestCase):
         # Insert records for student 1 in two different sessions
         for session in ['TEST_SESSION', 'TEST_SESSION_2']:
             self.cursor.execute(
-                "INSERT OR IGNORE INTO attendance (student_id, module, session_name, date, time) VALUES (?,?,?,?,?)",
-                (1, 'Test Module', session, '2026-05-08', '10:00:00')
+                "INSERT OR IGNORE INTO attendance (student_id, module_id, session_name, date, time) VALUES (?,?,?,?,?)",
+                (1, 1, session, '2026-05-08', '10:00:00')
             )
         self.conn.commit()
 

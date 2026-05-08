@@ -1,0 +1,30 @@
+ATTENDANCE SYSTEM - TEST LOG
+Date: 2026-05-08 17:31:18
+============================================================
+
+[PASS] TestAttendancePercentage - Invalid (negative attended) | Expected: negative value | Got: -10.0
+[PASS] TestAttendancePercentage - Invalid (zero total sessions) | Expected: 0 | Got: 0
+[PASS] TestAttendancePercentage - Max | Expected: 100.0 | Got: 100.0
+[PASS] TestAttendancePercentage - Max-1 | Expected: 90.0 | Got: 90.0
+[PASS] TestAttendancePercentage - Mid | Expected: 50.0 | Got: 50.0
+[PASS] TestAttendancePercentage - Min | Expected: 0.0 | Got: 0.0
+[PASS] TestAttendancePercentage - Min+1 | Expected: 10.0 | Got: 10.0
+[PASS] TestAtRiskThreshold - Boundary (75%) | Expected: False | Got: False
+[PASS] TestAtRiskThreshold - Boundary-1 (74%) | Expected: True | Got: True
+[PASS] TestAtRiskThreshold - Boundary+1 (76%) | Expected: False | Got: False
+[PASS] TestAtRiskThreshold - Invalid (150%) | Expected: False | Got: False
+[PASS] TestAtRiskThreshold - Invalid (-10%) | Expected: True | Got: True
+[PASS] TestAtRiskThreshold - Max (100%) | Expected: False | Got: False
+[PASS] TestAtRiskThreshold - Mid (50%) | Expected: True | Got: True
+[PASS] TestAtRiskThreshold - Min (0%) | Expected: True | Got: True
+[PASS] TestConfidenceThreshold - Boundary (100) | Expected: False | Got: False
+[PASS] TestConfidenceThreshold - Boundary-1 (99) | Expected: True | Got: True
+[PASS] TestConfidenceThreshold - Boundary+1 (101) | Expected: False | Got: False
+[PASS] TestConfidenceThreshold - Invalid (negative) | Expected: True | Got: True
+[PASS] TestConfidenceThreshold - Max (200) | Expected: False | Got: False
+[PASS] TestConfidenceThreshold - Mid (50) | Expected: True | Got: True
+[PASS] TestConfidenceThreshold - Min (0) | Expected: True | Got: True
+[PASS] TestDuplicatePrevention - Different students same session | Expected: 2 | Got: 2
+[PASS] TestDuplicatePrevention - Duplicate rejected | Expected: 1 | Got: 1
+[PASS] TestDuplicatePrevention - First record inserted | Expected: 1 | Got: 1
+[PASS] TestDuplicatePrevention - Same student different sessions | Expected: 2 | Got: 2
