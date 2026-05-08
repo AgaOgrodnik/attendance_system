@@ -12,13 +12,13 @@ cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'  # 
 # Raised confidence threshold so the model is more lenient with printed photos
 # LBPH: lower confidence = better match, higher confidence = worse match
 # Printed photos may have slightly higher confidence scores than real faces
-CONFIDENCE_THRESHOLD = 120  # Increased from 80 to accept printed photos
+CONFIDENCE_THRESHOLD = 110 # Increased from 80 to accept printed photos
 
 MODULE_ID = 1               # Which module session this is for
 SESSION_NAME = 'AI and Machine Learning - Session 12'  # Session name
 
 # Reduced required frames for printed photos - easier to hold still
-REQUIRED_FRAMES = 5         # Reduced from 10 to 5 for printed photos
+REQUIRED_FRAMES = 1        # Reduced from 10 to 5 for printed photos
 
 # --- LOAD MODEL ---
 recogniser = cv2.face.LBPHFaceRecognizer_create()  # Create empty LBPH recogniser
@@ -67,9 +67,9 @@ while True:
     # minSize=(50, 50): accepts smaller faces (was 80x80)
     faces = face_cascade.detectMultiScale(
         grey,
-        scaleFactor=1.05,
-        minNeighbors=3,
-        minSize=(50, 50)
+        scaleFactor=1.03,
+        minNeighbors=2,
+        minSize=(30, 30)
     )
 
     for (x, y, w, h) in faces:
