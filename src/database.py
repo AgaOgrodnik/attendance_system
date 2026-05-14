@@ -23,7 +23,7 @@ cursor.execute('''
 cursor.execute('''
     CREATE TABLE IF NOT EXISTS modules (
                id INTEGER PRIMARY KEY AUTOINCREMENT,
-               module_code TEXT INIQUE,
+               module_code TEXT UNIQUE,
                module_name TEXT NOT NULL,
                total_sessions INTEGER NOT NULL
     )
