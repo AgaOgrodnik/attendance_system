@@ -12,14 +12,14 @@ cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'  # 
 # LBPH confidence works opposite to what you might expect:
 # LOW confidence number = GOOD match (face is very similar to training data)
 # HIGH confidence number = BAD match (face is very different)
-CONFIDENCE_THRESHOLD = 80   # Faces with confidence above this value are rejected as unknown
+CONFIDENCE_THRESHOLD = 93   # Faces with confidence above this value are rejected as unknown
 
 MODULE_ID = 1               # Which module session this is for
 SESSION_NAME = 'AI and Machine Learning - Session 11'  # Session name recorded in the database
 
 # Number of consecutive frames a face must be recognised before attendance is logged
 # This prevents false matches from a single frame
-REQUIRED_FRAMES = 1
+REQUIRED_FRAMES = 3
 
 # --- LOAD MODEL ---
 recogniser = cv2.face.LBPHFaceRecognizer_create()  # Create empty LBPH recogniser
