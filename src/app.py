@@ -199,5 +199,31 @@ def student_profile(subject_number):
         modules=modules                                 # Pass modules list to the template
     )
 
+@app.route('/today')  # Runs when someone visits /today
+def today_view():
+    conn = get_db_connection()      # Open database connection
+    modules = get_modules()         # Get all modules for navigation menu
+
+    # Get today's date in the same format used when logging attendance
+    from datetime import date
+    today = date.today().strftime('%Y-%m-%d')
+
+    # Fetch all students who attended today with their session and module details
+    records = conn.execute('''
+        SELECT s.subject_number, s.name, a.session_name, a.time, m.module_name
+        FROM attendance a
+        JOIN students s ON a.student_id = s.id
+        JOIN modules m ON a.module_id = m.id
+        WHERE a.date = ?
+        ORDER BY a.time
+    ''', (today,)).fetchall()
+    conn.close()    # Close the database connection
+
+    return render_template('today.html',    # Load the today HTML template
+        records=records,                    # Pass today's attendance records
+        modules=modules,                    # Pass modules for navigation
+        today=today                         # Pass today's date to display
+    )
+
 if __name__ == '__main__':
     app.run(debug=True)     # debug=True means the server restarts automatically when you save changes

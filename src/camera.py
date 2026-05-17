@@ -15,7 +15,7 @@ cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'  # 
 CONFIDENCE_THRESHOLD = 80   # Faces with confidence above this value are rejected as unknown
 
 MODULE_ID = 1               # Which module session this is for
-SESSION_NAME = 'AI and Machine Learning - Session 12'  # Session name recorded in the database
+SESSION_NAME = 'AI and Machine Learning - Session 11'  # Session name recorded in the database
 
 # Number of consecutive frames a face must be recognised before attendance is logged
 # This prevents false matches from a single frame
@@ -33,6 +33,10 @@ face_cascade = cv2.CascadeClassifier(cascade_path)
 # --- CONNECT TO DATABASE ---
 conn = sqlite3.connect(db_path)   # Open connection to the database
 cursor = conn.cursor()            # Create cursor to run SQL commands
+# Clear previous records for this session so camera can be restarted without changing session name
+cursor.execute("DELETE FROM attendance WHERE session_name = ?", (SESSION_NAME,))
+conn.commit()
+print(f"Previous records for '{SESSION_NAME}' cleared")
 
 # --- TRACKING ---
 already_logged = []     # List of student labels already logged this session - prevents duplicates
