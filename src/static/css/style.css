@@ -4,7 +4,7 @@ body { font-family: Arial, sans-serif; background: #f4f6f9; color: #333; }
 
 /* Top navigation bar */
 .navbar {
-    background: #2c3e50;
+    background: #5b0b74;
     color: white;
     padding: 15px 30px;
     display: flex;
@@ -16,7 +16,7 @@ body { font-family: Arial, sans-serif; background: #f4f6f9; color: #333; }
 
 /* Module navigation tabs below the navbar */
 .module-nav {
-    background: #34495e;
+    background: #9019be;
     padding: 0 30px;
     display: flex;
     gap: 5px;
@@ -84,7 +84,7 @@ body { font-family: Arial, sans-serif; background: #f4f6f9; color: #333; }
 .table-box h2 { font-size: 15px; margin-bottom: 15px; color: #555; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th {
-    background: #2c3e50;
+    background: #870da5;
     color: white;
     padding: 10px 15px;
     text-align: left;
