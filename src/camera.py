@@ -12,7 +12,8 @@ cascade_path = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'  # 
 # Raised confidence threshold so the model is more lenient with printed photos
 # LBPH: lower confidence = better match, higher confidence = worse match
 # Printed photos may have slightly higher confidence scores than real faces
-CONFIDENCE_THRESHOLD = 110 # Increased from 80 to accept printed photos
+CONFIDENCE_THRESHOLD = 90
+ # Increased from 80 to accept printed photos
 
 MODULE_ID = 1               # Which module session this is for
 SESSION_NAME = 'AI and Machine Learning - Session 12'  # Session name
