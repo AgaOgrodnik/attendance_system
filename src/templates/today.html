@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Attendance System - Today</title>
+    <!-- Our own stylesheet loaded from the static/css folder -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- Top navbar -->
+<div class="navbar">
+    <h1>AI-Powered Attendance System</h1>
+    <span>BSc Computer Science Final Year Project</span>
+</div>
+
+<!-- Module navigation tabs -->
+<div class="module-nav">
+    <a href="/">Overall</a>
+    {% for module in modules %}
+    <a href="/module/{{ module['id'] }}">{{ module['module_code'] }}</a>
+    {% endfor %}
+    <a href="/today" class="active">Today</a>
+</div>
+
+<!-- Main content -->
+<div class="container">
+
+    <!-- Summary card -->
+    <div class="cards">
+        <div class="card">
+            <h3>{{ records|length }}</h3>
+            <p>Students Logged Today</p>
+        </div>
+        <div class="card">
+            <h3>{{ today }}</h3>
+            <p>Date</p>
+        </div>
+    </div>
+
+    <!-- Today's attendance table -->
+    <div class="table-box">
+        <h2>Students Logged Today by Camera</h2>
+
+        {% if records|length == 0 %}
+        <!-- Show message if no students have been logged today -->
+        <p style="padding: 20px; color: #666;">
+            No students have been logged today. Run the camera to record attendance.
+        </p>
+        {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Module</th>
+                    <th>Session</th>
+                    <th>Time Logged</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Loop through every record logged today -->
+                {% for record in records %}
+                <tr>
+                    <td><a href="/student/{{ record['subject_number'] }}" style="color:#4a90d9;">{{ record['subject_number'] }}</a></td>
+                    <td>{{ record['name'] }}</td>
+                    <td>{{ record['module_name'] }}</td>
+                    <td>{{ record['session_name'] }}</td>
+                    <td>{{ record['time'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    </div>
+
+</div>
+
+</body>
+</html>
