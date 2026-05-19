@@ -1,4 +1,6 @@
 from sklearn.metrics import classification_report, confusion_matrix
+import matplotlib.pyplot as plt
+import seaborn as sns
 import cv2
 import numpy as np
 import os
@@ -72,3 +74,12 @@ print("\n--- Detailed Metrics ---")
 print(classification_report(actual_labels, predicted_labels, zero_division=0))
 print("\n--- Confusion Matrix ---")
 print(confusion_matrix(actual_labels, predicted_labels))
+cm = confusion_matrix(actual_labels, predicted_labels)
+plt.figure(figsize=(12, 10))
+sns.heatmap(cm, annot=False, cmap='Blues')
+plt.title('Confusion Matrix - LBPH Face Recognition')
+plt.ylabel('Actual Subject')
+plt.xlabel('Predicted Subject')
+plt.tight_layout()
+plt.savefig('testing/confusion_matrix.png', dpi=150)
+print("Confusion matrix saved to testing/confusion_matrix.png")
