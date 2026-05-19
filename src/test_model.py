@@ -1,3 +1,4 @@
+from sklearn.metrics import classification_report, confusion_matrix
 import cv2
 import numpy as np
 import os
@@ -17,6 +18,9 @@ print("Model loaded successfully")
 correct = 0
 incorrect = 0
 total = 0
+
+actual_labels = []
+predicted_labels = []
 
 # Loop through all subject folders
 for subject_folder in os.listdir(dataset_path):
@@ -46,6 +50,8 @@ for subject_folder in os.listdir(dataset_path):
 
         # Predict who this face belongs to
         predicted_label, confidence = recogniser.predict(image)
+        actual_labels.append(actual_label)
+        predicted_labels.append(predicted_label)    
 
         total += 1
 
@@ -62,3 +68,7 @@ print(f"Total tested: {total}")
 print(f"Correct: {correct}")
 print(f"Incorrect: {incorrect}")
 print(f"Accuracy: {(correct/total)*100:.2f}%")
+print("\n--- Detailed Metrics ---")
+print(classification_report(actual_labels, predicted_labels, zero_division=0))
+print("\n--- Confusion Matrix ---")
+print(confusion_matrix(actual_labels, predicted_labels))
