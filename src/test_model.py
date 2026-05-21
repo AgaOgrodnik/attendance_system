@@ -1,4 +1,3 @@
-# test_model.py
 # This script evaluates the accuracy of the trained LBPH face recognition model.
 # Images 9 and 10 for each subject are used as the test set (80 images total).
 # These images were withheld from training, so the model has never seen them before.

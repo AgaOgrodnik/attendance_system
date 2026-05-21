@@ -10,3 +10,11 @@ __pycache__/
 
 # VS Code settings
 .vscode/
+# Pytest cache
+.pytest_cache/
+
+# Test log
+test_log.txt
+
+# Database file
+database/attendance.db
