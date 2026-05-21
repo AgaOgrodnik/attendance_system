@@ -113,7 +113,7 @@
     <!-- Attendance per module cards -->
     <div class="module-grid">
         {% for m in module_stats %}
-        {% set pct = (m['attended'] / sessions_so_far * 100) if sessions_so_far > 0 else 0 %}
+        {% set pct = [((m['attended'] / sessions_so_far * 100) if sessions_so_far > 0 else 0), 100.0] | min %}
         <div class="module-card {{ 'danger' if pct < threshold else '' }}">
             <h4>{{ m['module_code'] }}</h4>
             <h3>{{ '%.1f'|format(pct) }}%</h3>
