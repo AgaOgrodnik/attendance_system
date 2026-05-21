@@ -77,10 +77,9 @@
 <div class="module-nav">
     <a href="/">Overall</a>
     {% for module in modules %}
-<a href="/module/{{ module['id'] }}" >
-    {{ module['module_code'] }}
-</a>
-{% endfor %}
+    <a href="/module/{{ module['id'] }}">{{ module['module_code'] }}</a>
+    {% endfor %}
+    <a href="/today">Today</a>
 </div>
 
 <div class="container">
@@ -94,7 +93,7 @@
         <img src="{{ url_for('static', filename='photos/s' + subject_number|string + '.jpg') }}" 
              alt="Student {{ subject_number }}"
              class="profile-photo"
-             onerror="this.src='{{ url_for('static', filename='photos/placeholder.png') }}'">
+             onerror="this.src='/static/photos/placeholder.png'"
         
         <div class="profile-info">
             <h2>{{ student['name'] }}</h2>
@@ -177,7 +176,7 @@
     const moduleLabels = JSON.parse(document.getElementById('module-labels').textContent);
     const moduleValues = JSON.parse(document.getElementById('module-values').textContent);
     const threshold = parseFloat(document.getElementById('threshold-val').textContent);
-    const sessionsPerModule = {{ sessions_so_far }};
+    const sessionsPerModule = parseInt("{{ sessions_so_far }}");
 
     // Convert attendance counts to percentages
     const modulePcts = moduleValues.map(v => Math.round((v / sessionsPerModule) * 100 * 10) / 10);
